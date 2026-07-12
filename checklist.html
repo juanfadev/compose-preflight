@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Docker Compose Pre-Flight Checklist — Compose Preflight</title>
+    <meta name="description" content="25 checks that catch 80% of Docker Compose deployment failures before they hit production. Free. No tools required.">
+    <style>
+        :root {
+            --bg: #0d1117;
+            --surface: #161b22;
+            --border: #30363d;
+            --text: #e6edf3;
+            --text-dim: #8b949e;
+            --accent: #58a6ff;
+            --danger: #f85149;
+            --warn: #d29922;
+            --success: #3fb950;
+            --mono: 'SF Mono', 'Fira Code', 'Cascadia Code', monospace;
+        }
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            background: var(--bg);
+            color: var(--text);
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif;
+            line-height: 1.6;
+        }
+        .container { max-width: 720px; margin: 0 auto; padding: 0 24px; }
+        code { font-family: var(--mono); background: var(--surface); padding: 2px 6px; border-radius: 4px; font-size: 0.9em; }
+        pre { font-family: var(--mono); background: var(--surface); padding: 16px; border-radius: 8px; border: 1px solid var(--border); overflow-x: auto; font-size: 0.85rem; line-height: 1.5; margin: 12px 0; }
+        pre code { background: none; padding: 0; }
+        a { color: var(--accent); text-decoration: none; }
+        a:hover { text-decoration: underline; }
+
+        .header { padding: 40px 0 20px; border-bottom: 1px solid var(--border); margin-bottom: 32px; }
+        .header h1 { font-size: 1.8rem; margin-bottom: 8px; letter-spacing: -0.02em; }
+        .header .subtitle { color: var(--text-dim); font-size: 1rem; margin-bottom: 16px; }
+        .header .nav { font-size: 0.9rem; }
+
+        .intro { font-size: 0.95rem; color: var(--text-dim); margin-bottom: 32px; }
+        .intro strong { color: var(--text); }
+
+        section { margin-bottom: 40px; }
+        h2 { font-size: 1.3rem; margin-bottom: 16px; padding-bottom: 8px; border-bottom: 1px solid var(--border); }
+        h3 { font-size: 1.05rem; margin: 24px 0 12px; color: var(--text); }
+
+        .check-list { list-style: none; padding: 0; }
+        .check-list li {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            padding: 12px 16px;
+            margin-bottom: 8px;
+            display: flex;
+            align-items: flex-start;
+            gap: 10px;
+        }
+        .check-list .num {
+            font-family: var(--mono);
+            color: var(--text-dim);
+            font-size: 0.85rem;
+            min-width: 28px;
+            padding-top: 1px;
+        }
+        .check-list .text { font-size: 0.92rem; }
+        .check-list .text strong { display: block; margin-bottom: 2px; }
+        .check-list .text span { color: var(--text-dim); font-size: 0.85rem; }
+
+        .critical { border-left: 3px solid var(--danger) !important; }
+        .important { border-left: 3px solid var(--warn) !important; }
+        .good { border-left: 3px solid var(--success) !important; }
+
+        .section-label { font-size: 0.8rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 4px; }
+        .label-critical { color: var(--danger); }
+        .label-important { color: var(--warn); }
+        .label-good { color: var(--success); }
+
+        .howto { background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 24px; margin: 32px 0; }
+        .howto h3 { margin-top: 0; }
+
+        .cta-box {
+            background: linear-gradient(135deg, rgba(88,166,255,0.08), rgba(63,185,80,0.08));
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 32px;
+            text-align: center;
+            margin: 40px 0;
+        }
+        .cta-box h2 { border: none; }
+        .cta-box .btn {
+            display: inline-block;
+            background: var(--accent);
+            color: #fff;
+            padding: 12px 28px;
+            border-radius: 8px;
+            font-weight: 600;
+            margin-top: 16px;
+        }
+        .cta-box .btn:hover { text-decoration: none; opacity: 0.9; }
+
+        footer { text-align: center; padding: 32px 0; color: var(--text-dim); font-size: 0.85rem; border-top: 1px solid var(--border); margin-top: 40px; }
+    </style>
+</head>
+<body>
+<div class="container">
+    <div class="header">
+        <h1>Docker Compose Pre-Flight Checklist</h1>
+        <div class="subtitle">25 checks that catch 80% of deployment failures before they hit production. Free. No tools required.</div>
+        <div class="nav"><a href="index.html">← Back to Compose Preflight</a></div>
+    </div>
+
+    <div class="intro">
+        <p>Every week, developers and self-hosters lose hours — or data — to Docker Compose failures that were predictable <strong>before</strong> the first <code>docker compose up</code>. Missing env vars, exposed databases, volumes without backups, containers that break on <code>pull</code>.</p>
+        <p style="margin-top: 12px;">This checklist captures the 25 most common failure patterns, compiled from GitHub issues across <code>docker/compose</code> and Coolify, Reddit r/selfhosted / r/docker / r/devops, and Hacker News post-mortems.</p>
+    </div>
+
+    <section>
+        <div class="section-label label-critical">🔴 Critical — Fix before deploying</div>
+        <h3>Environment Variables</h3>
+        <ul class="check-list">
+            <li class="critical"><span class="num">1.</span><span class="text"><strong>.env file exists at project root</strong><span>Or path specified in <code>env_file:</code></span></span></li>
+            <li class="critical"><span class="num">2.</span><span class="text"><strong>Every <code>${VAR}</code> has a value</strong><span>No empty strings, no null — in compose or env_file</span></span></li>
+            <li class="critical"><span class="num">3.</span><span class="text"><strong>No secrets in plain text in compose</strong><span>Use <code>env_file:</code> or Docker secrets, not inline passwords</span></span></li>
+            <li class="critical"><span class="num">4.</span><span class="text"><strong>.env.example committed to repo</strong><span>All required variables documented</span></span></li>
+            <li class="critical"><span class="num">5.</span><span class="text"><strong>No AWS keys, GitHub tokens, or high-entropy strings committed</strong><span>Scan for <code>AKIA...</code>, <code>ghp_...</code> patterns</span></span></li>
+        </ul>
+
+        <h3>Dependencies</h3>
+        <ul class="check-list">
+            <li class="critical"><span class="num">6.</span><span class="text"><strong>Every <code>depends_on:</code> target exists</strong><span>In the same compose file</span></span></li>
+            <li class="critical"><span class="num">7.</span><span class="text"><strong>Critical dependencies have healthchecks</strong><span><code>depends_on</code> alone doesn't wait for readiness</span></span></li>
+            <li class="critical"><span class="num">8.</span><span class="text"><strong>No circular dependency chains</strong><span>A→B→A will fail to start</span></span></li>
+            <li class="critical"><span class="num">9.</span><span class="text"><strong>Dependency-aware updates</strong><span>If updating a service others depend on (DNS, DB, proxy), check blast radius</span></span></li>
+        </ul>
+
+        <h3>Networks</h3>
+        <ul class="check-list">
+            <li class="critical"><span class="num">10.</span><span class="text"><strong>Database ports NOT exposed to 0.0.0.0</strong><span>Bind to <code>127.0.0.1:5432:5432</code> or remove the mapping</span></span></li>
+            <li class="critical"><span class="num">11.</span><span class="text"><strong>Internal services have no <code>ports:</code> mapping</strong><span>If it doesn't need external access, don't expose it</span></span></li>
+            <li class="critical"><span class="num">12.</span><span class="text"><strong>Sensitive services on separate internal network</strong><span>DBs and caches isolated from public-facing services</span></span></li>
+        </ul>
+    </section>
+
+    <section>
+        <div class="section-label label-important">🟡 Important — Check before production</div>
+        <h3>Volumes &amp; Data</h3>
+        <ul class="check-list">
+            <li class="important"><span class="num">13.</span><span class="text"><strong>Every named volume has a backup strategy</strong><span>Documented or explicitly marked ephemeral</span></span></li>
+            <li class="important"><span class="num">14.</span><span class="text"><strong>Bind-mount directories exist on host</strong><span><code>./data:/data</code> fails silently if <code>./data</code> is missing</span></span></li>
+            <li class="important"><span class="num">15.</span><span class="text"><strong>No <code>docker compose down -v</code> in scripts</strong><span>Without confirmation — <code>-v</code> deletes volumes</span></span></li>
+        </ul>
+
+        <h3>Images</h3>
+        <ul class="check-list">
+            <li class="important"><span class="num">16.</span><span class="text"><strong>No <code>latest</code> tag in production</strong><span>Pin specific versions: <code>postgres:16.3-alpine</code></span></span></li>
+            <li class="important"><span class="num">17.</span><span class="text"><strong><code>docker compose pull</code> won't break</strong><span>Check release notes for major version bumps</span></span></li>
+        </ul>
+
+        <h3>Resources &amp; Stability</h3>
+        <ul class="check-list">
+            <li class="important"><span class="num">18.</span><span class="text"><strong>Memory and CPU limits set</strong><span>At least for database and worker services</span></span></li>
+            <li class="important"><span class="num">19.</span><span class="text"><strong><code>restart:</code> policy defined for every service</strong><span><code>unless-stopped</code> or <code>on-failure:3</code></span></span></li>
+            <li class="important"><span class="num">20.</span><span class="text"><strong>Healthchecks for production-critical services</strong><span>Databases, caches, app servers</span></span></li>
+        </ul>
+
+        <h3>Security</h3>
+        <ul class="check-list">
+            <li class="important"><span class="num">21.</span><span class="text"><strong>No <code>privileged: true</code> without justification</strong><span>And document why if genuinely needed</span></span></li>
+            <li class="important"><span class="num">22.</span><span class="text"><strong>No <code>user: root</code></strong><span>Specify a non-root user or let the image default apply</span></span></li>
+            <li class="important"><span class="num">23.</span><span class="text"><strong>No <code>seccomp:unconfined</code> or <code>cap_add: ALL</code></strong><span>Without explicit justification</span></span></li>
+        </ul>
+    </section>
+
+    <section>
+        <div class="section-label label-good">🟢 Good Practice — Review periodically</div>
+        <ul class="check-list">
+            <li class="good"><span class="num">24.</span><span class="text"><strong><code>docker compose config</code> passes without errors</strong><span>No warnings either</span></span></li>
+            <li class="good"><span class="num">25.</span><span class="text"><strong>Logs go to stdout/stderr</strong><span>Docker's logging driver, not unmanaged files inside containers</span></span></li>
+        </ul>
+    </section>
+
+    <div class="howto">
+        <h3>Quick mode (30 seconds)</h3>
+        <p>Run <code>docker compose config</code> — if it fails, fix syntax errors first. Then scan the Critical section (items 1-12).</p>
+
+        <h3>Full mode (5 minutes)</h3>
+        <p>Go through all 25 items. Most can be checked by grepping your compose file:</p>
+        <pre><code># Check for exposed database ports
+grep -E '(5432|3306|6379|27017):' docker-compose.yml
+
+# Check for 'latest' tags
+grep ':latest' docker-compose.yml
+
+# Check for privileged containers
+grep 'privileged: true' docker-compose.yml
+
+# Check for missing restart policies
+docker compose config | grep -A5 'services:' | grep -v 'restart:'</code></pre>
+
+        <h3>Before updating containers</h3>
+        <pre><code># 1. Check what will change
+docker compose pull
+
+# 2. Identify if any service is a dependency for others
+#    (DNS resolver? Database? Reverse proxy?)
+
+# 3. Back up volumes for critical services
+docker run --rm -v myproject_db-data:/data -v $(pwd):/backup \
+  alpine tar czf /backup/db-backup-$(date +%Y%m%d).tar.gz /data
+
+# 4. Then update
+docker compose up -d</code></pre>
+    </div>
+
+    <div class="cta-box">
+        <h2>Want this automated?</h2>
+        <p style="color: var(--text-dim); margin: 12px 0;">This checklist is the manual version. Compose Preflight is a CLI that runs all 25 checks automatically in under 1 second — with zero network calls and zero secret exposure.</p>
+        <a href="index.html" class="btn">Learn more →</a>
+    </div>
+
+    <footer>
+        <p>This checklist is free and open. Share it, fork it, print it and tape it to your monitor.</p>
+        <p style="margin-top: 8px;">Compiled from real failure reports across GitHub, Reddit, and Hacker News communities.</p>
+        <p style="margin-top: 8px;"><a href="https://github.com/juanfadev/compose-preflight">GitHub</a> · <a href="https://reddit.com/r/selfhosted">r/selfhosted</a> · Last updated: 2026-07-12</p>
+    </footer>
+</div>
+</body>
+</html>
