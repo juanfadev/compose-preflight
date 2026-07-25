@@ -1,0 +1,13 @@
+{
+  "name": "compose-preflight",
+  "version": "0.1.0",
+  "description": "Operational pre-flight checks for docker-compose.yml — env vars, volume backups, healthcheck readiness. Runs locally, no network calls.",
+  "bin": { "compose-preflight": "preflight.js" },
+  "main": "preflight.js",
+  "files": ["preflight.js", "README.md", "LICENSE"],
+  "scripts": { "test": "node test/run.js" },
+  "engines": { "node": ">=16" },
+  "keywords": ["docker-compose", "docker", "lint", "preflight", "devops", "selfhosted"],
+  "license": "MIT",
+  "dependencies": { "js-yaml": "^4.1.0" }
+}

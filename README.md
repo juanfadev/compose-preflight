@@ -2,7 +2,7 @@
 
 > Catch Docker Compose failures before they happen — 25 pre-flight checks for `docker-compose.yml`, before `docker compose up`.
 
-**Status:** Validation phase (no-code checklist published, CLI in development)
+**Status:** CLI shipped for the operational tier. Validation experiment was never executed — see `docs/decision-log.md`.
 
 **Live:** https://juanfadev.github.io/compose-preflight/
 
@@ -45,12 +45,43 @@ Grouped into three severity levels:
 
 See the [full checklist](https://juanfadev.github.io/compose-preflight/checklist.html) for details.
 
+## The CLI
+
+```bash
+npx compose-preflight            # checks ./docker-compose.yml
+npx compose-preflight --json     # machine-readable
+npx compose-preflight --strict   # fail on important findings too
+```
+
+Exits non-zero on critical findings, so it works in CI.
+
+### Scope — deliberately narrowed
+
+This checks the **operational tier only**:
+
+| Check | What it catches |
+|---|---|
+| `ENV-001/002` | Variables referenced but never defined; missing `env_file` |
+| `VOL-001/002` | Stateful services with no volume, or no documented backup |
+| `HC-001/002` | `depends_on` that waits for *start* rather than *readiness* |
+| `DEP-001` | Dependency on an undefined service |
+| `PORT-001` | Two services publishing the same host port |
+| `LOG-001` | Unbounded json-file logging |
+
+It does **not** check container security — privileged containers, secrets in
+environment, ports on `0.0.0.0`, resource limits, unpinned images.
+[anwen-labs/sentinel](https://github.com/anwen-labs/sentinel) already covers
+that in Rust with CWE/CIS/NIST mappings and a GitHub Action. Reimplementing it
+would produce a worse version of a tool that already exists. See
+[`PRIOR-ART.md`](PRIOR-ART.md).
+
 ## Roadmap
 
-- [x] Publish 25-point checklist (this repo)
-- [ ] Validate demand: 30 checklist views, 10 compose files shared, 3 audit leads
-- [ ] CLI prototype: static analysis, <1s runtime, zero network calls
-- [ ] GitHub Action for CI/CD integration
+- [x] Publish 25-point checklist
+- [x] CLI for the operational tier: static analysis, <1s, zero network calls
+- [ ] **Run the validation experiment** (the copy in `LAUNCH.md` was written but never posted)
+- [ ] Rewrite `docs/evidence.md` with real citations
+- [ ] GitHub Action
 - [ ] Pre-commit hook
 
 ## Validation criteria

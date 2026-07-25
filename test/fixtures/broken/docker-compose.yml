@@ -1,0 +1,27 @@
+services:
+  web:
+    image: myapp:1.2.3
+    ports: ["8080:8080"]
+    environment:
+      DATABASE_URL: ${DATABASE_URL}
+      API_KEY: ${MISSING_API_KEY}
+      LOG_LEVEL: ${LOG_LEVEL:-info}
+    depends_on:
+      - db
+  api:
+    image: myapi:2.0
+    ports: ["8080:9000"]
+    env_file: ./missing.env
+    depends_on:
+      cache:
+        condition: service_started
+  db:
+    image: postgres:16
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+  cache:
+    image: redis:7
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+volumes:
+  pgdata:
